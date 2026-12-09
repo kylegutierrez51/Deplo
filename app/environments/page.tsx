@@ -16,17 +16,17 @@ import { ENVIRONMENT_FILTERS } from '@/lib/filters/options';
 import { hasActiveFilters, parseFilters } from '@/lib/filters/parse';
 import { parsePage } from '@/lib/utils/pagination';
 
-type SearchParams = Promise<{ mode?: string; id?: string; environment?: string; updated?: string; page?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; environment?: string; updated?: string; page?: string; q?: string; }>;
 
 export const metadata: Metadata = { title: "Environments" };
 
 export default async function Environments({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const { mode, id } = params;
+  const { mode, id, q } = params;
   const filters = parseFilters(params, ENVIRONMENT_FILTERS);
-  const filtered = hasActiveFilters(filters, ENVIRONMENT_FILTERS);
+  const filtered = hasActiveFilters(filters, ENVIRONMENT_FILTERS) || q;
 
-  const environments = await getEnvironmentsPage(filters, parsePage(params.page));
+  const environments = await getEnvironmentsPage(filters, q, parsePage(params.page));
 
   const record = id ? await getEnvironmentById(id) : undefined;
 
