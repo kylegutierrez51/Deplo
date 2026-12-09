@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import type { RunStatus as PrismaRunStatus, RunTrigger as PrismaRunTrigger, PipelineRun as PrismaPipelineRun, EnvironmentType } from "@/generated/prisma";
+import type { Prisma, RunStatus as PrismaRunStatus, RunTrigger as PrismaRunTrigger, PipelineRun as PrismaPipelineRun, EnvironmentType } from "@/generated/prisma";
 import type { RunEnvironment, RunStatus, RunTrigger } from "@/lib/types";
 import { toRunEnvironment } from "./run-environment";
 import { ALL, RUN_FILTERS, type RunFilters } from "@/lib/filters/options";
@@ -32,12 +32,18 @@ const RUN_TRIGGER_MAP: Record<PrismaRunTrigger, RunTrigger> = {
 const STATUS_TO_PRISMA = invert(RUN_STATUS_MAP);
 const TRIGGER_TO_PRISMA = invert(RUN_TRIGGER_MAP);
 
-export async function getRunsPage(filters: RunFilters = parseFilters({}, RUN_FILTERS), page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Run>> {
+export async function getRunsPage(filters: RunFilters = parseFilters({}, RUN_FILTERS), query = "", page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Run>> {
   const { status, trigger, environment, recency } = filters;
-  const where = {
+  const where: Prisma.PipelineRunWhereInput = {
     ...(status !== ALL && { status: STATUS_TO_PRISMA[status] }),
     ...(trigger !== ALL && { trigger: TRIGGER_TO_PRISMA[trigger] }),
     ...(environment !== ALL && { environment: { type: environment.toUpperCase() as EnvironmentType } }),
+    ...(query && {
+      OR: [
+        { pipeline: { name: { contains: query, mode: "insensitive" } } },
+        { commitSha: { contains: query, mode: "insensitive" } },
+      ],
+    }),
   };
   const direction = recency === "least-recent" ? "asc" : "desc";
 
@@ -50,9 +56,9 @@ export async function getRunsPage(filters: RunFilters = parseFilters({}, RUN_FIL
     take,
     orderBy: [{ createdAt: direction }, { id: direction }],
     include: {
-      triggeredBy: { select: { name: true }},
-      environment: { select: { name: true, type: true }},
-      pipeline: { select: { name: true, repoUrl: true }}
+      triggeredBy: { select: { name: true } },
+      environment: { select: { name: true, type: true } },
+      pipeline: { select: { name: true, repoUrl: true } }
     }
   });
   const rows = runs.map(({ environmentName: envName, environmentType: envType, ...run }) => ({
@@ -76,8 +82,8 @@ export async function getRunById(id: string): Promise<Run | null> {
     where: { id },
     include: {
       triggeredBy: { select: { name: true } },
-      environment: { select: { type: true, name: true} },
-      pipeline: { select: { name: true, repoUrl: true }}
+      environment: { select: { type: true, name: true } },
+      pipeline: { select: { name: true, repoUrl: true } }
     }
   });
 

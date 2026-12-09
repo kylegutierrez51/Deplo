@@ -19,17 +19,17 @@ import { redirect } from 'next/navigation';
 
 const REFRESH_INTERVAL_MS = 10_000;
 
-type SearchParams = Promise<{ mode?: string; id?: string; status?: string; trigger?: string; environment?: string; recency?: string; page?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; status?: string; trigger?: string; environment?: string; recency?: string; page?: string; q?: string; }>;
 
 export const metadata: Metadata = { title: "Runs" };
 
 export default async function RunHistory({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const { mode, id } = params;
+  const { mode, id, q } = params;
   const filters = parseFilters(params, RUN_FILTERS);
-  const filtered = hasActiveFilters(filters, RUN_FILTERS);
+  const filtered = hasActiveFilters(filters, RUN_FILTERS) || q;
 
-  const [runs, activeRuns] = await Promise.all([getRunsPage(filters, parsePage(params.page)), countActiveRuns()]);
+  const [runs, activeRuns] = await Promise.all([getRunsPage(filters, q, parsePage(params.page)), countActiveRuns()]);
 
   const record = id ? await getRunById(id) : undefined;
 
