@@ -29,7 +29,7 @@ const readers: [string, () => Delegate, (page: number) => Promise<Page<unknown>>
   ['getApprovalsPage', () => prismaMock.stageResult as never, (p) => getApprovalsPage(parseFilters({ environment: 'production' }, APPROVAL_FILTERS), p)],
   ['getAuditsPage', () => prismaMock.auditLog as never, (p) => getAuditsPage(parseFilters({ resource: 'secret' }, AUDIT_FILTERS), p)],
   ['getEnvironmentsPage', () => prismaMock.environment as never, (p) => getEnvironmentsPage(parseFilters({ environment: 'staging' }, ENVIRONMENT_FILTERS), p)],
-  ['getPipelinesPage', () => prismaMock.pipeline as never, (p) => getPipelinesPage(parseFilters({ status: 'idle' }, PIPELINE_FILTERS), p)],
+  ['getPipelinesPage', () => prismaMock.pipeline as never, (p) => getPipelinesPage(parseFilters({ status: 'idle' }, PIPELINE_FILTERS), '', p)],
   ['getRunsPage', () => prismaMock.pipelineRun as never, (p) => getRunsPage(parseFilters({ status: 'failed' }, RUN_FILTERS), p)],
   ['getSecretsPage', () => prismaMock.secret as never, (p) => getSecretsPage(parseFilters({ environment: 'production' }, SECRET_FILTERS), p)],
   ['getWebhookEventsPage', () => prismaMock.webhookEvent as never, (p) => getWebhookEventsPage(parseFilters({ status: 'failed' }, WEBHOOK_EVENT_FILTERS), p)],
