@@ -17,16 +17,16 @@ import { parsePage } from "@/lib/utils/pagination";
 const REFRESH_INTERVAL_MS = 10_000;
 const PAGE_SIZE = 6;
 
-type SearchParams = Promise<{ environment?: string; recency?: string; page?: string; }>;
+type SearchParams = Promise<{ environment?: string; recency?: string; page?: string; q?: string; }>;
 
 export const metadata: Metadata = { title: "Approvals" };
 
 export default async function Approvals({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const filters = parseFilters(params, APPROVAL_FILTERS);
-  const filtered = hasActiveFilters(filters, APPROVAL_FILTERS);
+  const filtered = hasActiveFilters(filters, APPROVAL_FILTERS) || params.q;
 
-  const [approvals, stats] = await Promise.all([getApprovalsPage(filters, parsePage(params.page), PAGE_SIZE), getApprovalStats()]);
+  const [approvals, stats] = await Promise.all([getApprovalsPage(filters, params.q, parsePage(params.page), PAGE_SIZE), getApprovalStats()]);
 
   return (
     <>
@@ -56,7 +56,7 @@ export default async function Approvals({ searchParams }: { searchParams: Search
             <div className={styles.filters}>
               <div className={styles['filters-bar']}>
                 <SearchInput
-                  placeholder={"Search by pipeline, repo, branch, user..."}
+                  placeholder={"Search by pipeline, repo, branch, commit, user..."}
                   styles={styles} />
                 <QueryFilterListbox id={"environment"} name={"environment"} options={APPROVAL_FILTERS.environment} value={filters.environment} />
                 <QueryFilterListbox id={"recency"} name={"recency"} options={APPROVAL_FILTERS.recency} value={filters.recency} />

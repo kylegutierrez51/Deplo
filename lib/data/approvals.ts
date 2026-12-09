@@ -1,5 +1,5 @@
 import prisma from '@/lib/prisma';
-import type { StageType as PrismaStageType, StageStatus as PrismaStageStatus, EnvironmentType } from '@/generated/prisma';
+import type { Prisma, StageType as PrismaStageType, StageStatus as PrismaStageStatus, EnvironmentType } from '@/generated/prisma';
 import { ALL, APPROVAL_FILTERS, type ApprovalFilters } from '@/lib/filters/options';
 import { parseFilters } from '@/lib/filters/parse';
 import type { EnvType } from '@/lib/types';
@@ -53,11 +53,21 @@ const approvalRunInclude = {
 
 const WAITING = { stageType: 'APPROVAL', status: 'AWAITING_APPROVAL' } as const;
 
-export async function getApprovalsPage(filters: ApprovalFilters = parseFilters({}, APPROVAL_FILTERS), page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Approval>> {
+export async function getApprovalsPage(filters: ApprovalFilters = parseFilters({}, APPROVAL_FILTERS), query = "", page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Approval>> {
   const { environment, recency } = filters;
-  const where = {
+  const where: Prisma.StageResultWhereInput = {
     ...WAITING,
     ...(environment !== ALL && { run: { environment: { type: environment.toUpperCase() as EnvironmentType } } }),
+    ...(query && {
+      OR: [
+        { run: { pipeline: { name: { contains: query, mode: "insensitive" } } } },
+        { run: { pipeline: { repoUrl: { contains: query, mode: "insensitive" } } } },
+        { run: { branch: { contains: query, mode: "insensitive" } } },
+        { run: { commitSha: { contains: query, mode: "insensitive" } } },
+        { run: { triggeredBy: { name: { contains: query, mode: "insensitive" } } } },
+
+      ],
+    }),
   };
   const direction = recency === 'most-recent' ? 'desc' : 'asc';
 
