@@ -1,5 +1,5 @@
 import prisma from '../prisma';
-import type { WebhookEvent as PrismaWebhookEvent, WebhookEventStatus as PrismaWebhookEventStatus, EventType as PrismaEventType } from "@/generated/prisma";
+import type { Prisma, WebhookEvent as PrismaWebhookEvent, WebhookEventStatus as PrismaWebhookEventStatus, EventType as PrismaEventType } from "@/generated/prisma";
 import type { WebhookEventStatus, EventType } from '@/lib/types';
 import { ALL, WEBHOOK_EVENT_FILTERS, type WebhookEventFilters } from '@/lib/filters/options';
 import { invert, parseFilters } from '@/lib/filters/parse';
@@ -22,7 +22,7 @@ export type WebhookEvent = Omit<PrismaWebhookEvent, 'status' | 'eventType'> & {
 
 const WEBHOOK_EVENT_STATUS_MAP: Record<PrismaWebhookEventStatus, WebhookEventStatus> = {
   PENDING: "pending",
-  PROCESSED: "processed",  
+  PROCESSED: "processed",
   IGNORED: "ignored",
   FAILED: "failed"
 };
@@ -47,11 +47,43 @@ export type WebhookEventsPage = Page<WebhookEvent> & {
 const STATUS_TO_PRISMA = invert(WEBHOOK_EVENT_STATUS_MAP);
 const EVENT_TYPE_TO_PRISMA = invert(WEBHOOK_EVENT_TYPE_MAP);
 
-export async function getWebhookEventsPage(filters: WebhookEventFilters = parseFilters({}, WEBHOOK_EVENT_FILTERS), page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<WebhookEventsPage> {
+export async function getWebhookEventsPage(filters: WebhookEventFilters = parseFilters({}, WEBHOOK_EVENT_FILTERS), query = "", page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<WebhookEventsPage> {
   const { status, 'event-type': eventType, received } = filters;
-  const where = {
+  const where: Prisma.WebhookEventWhereInput = {
     ...(status !== ALL && { status: STATUS_TO_PRISMA[status] }),
-    ...(eventType !== ALL && { eventType: EVENT_TYPE_TO_PRISMA[eventType] })
+    ...(eventType !== ALL && { eventType: EVENT_TYPE_TO_PRISMA[eventType] }),
+    ...(query && {
+      OR: [
+        { pipeline: { name: { contains: query, mode: "insensitive" } } },
+        { pipeline: { repoUrl: { contains: query, mode: "insensitive" } } },
+        // Push commit SHA
+        {
+          payload: {
+            path: ['after'],
+            string_contains: query,
+            mode: 'insensitive',
+          },
+        },
+        // Push branch, e.g. refs/heads/main
+        {
+          eventType: 'PUSH',
+          payload: {
+            path: ['ref'],
+            string_contains: query,
+            mode: 'insensitive',
+          },
+        },
+        // Pull request source branch
+        {
+          eventType: 'PULL_REQUEST',
+          payload: {
+            path: ['pull_request', 'head', 'ref'],
+            string_contains: query,
+            mode: 'insensitive',
+          },
+        },
+      ],
+    }),
   };
 
   const [total, statusCounts] = await Promise.all([
@@ -72,8 +104,8 @@ export async function getWebhookEventsPage(filters: WebhookEventFilters = parseF
     take,
     orderBy: [{ receivedAt: direction }, { id: direction }],
     include: {
-      pipeline: { select: { name: true, repoUrl: true }},
-      webhook: { select: { isActive: true }},
+      pipeline: { select: { name: true, repoUrl: true } },
+      webhook: { select: { isActive: true } },
     },
   });
 
@@ -112,8 +144,8 @@ export async function getWebhookEventById(id: string): Promise<WebhookEvent | nu
   const found = await prisma.webhookEvent.findUnique({
     where: { id },
     include: {
-      pipeline: { select: { name: true, repoUrl: true }},
-      webhook: { select: { isActive: true }},
+      pipeline: { select: { name: true, repoUrl: true } },
+      webhook: { select: { isActive: true } },
     }
   });
 
@@ -136,7 +168,7 @@ export async function getWebhookEventById(id: string): Promise<WebhookEvent | nu
 
 
 
-function returnBranch(payload: GithubWebhookPayload, eventType: PrismaEventType): string | null{
+function returnBranch(payload: GithubWebhookPayload, eventType: PrismaEventType): string | null {
   if (eventType === 'PUSH') return payload?.ref ?? null;
   if (eventType === 'PULL_REQUEST') return payload?.pull_request?.head?.ref ?? null;
   return null;

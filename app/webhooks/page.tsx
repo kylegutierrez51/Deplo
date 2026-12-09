@@ -36,17 +36,17 @@ function publicUrlFromEnv(): string | null {
   return url;
 }
 
-type SearchParams = Promise<{ mode?: string; id?: string; active?: string; recency?: string; page?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; active?: string; recency?: string; page?: string; q?: string }>;
 
 export const metadata: Metadata = { title: "Webhooks" };
 
 export default async function Webhooks({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const { mode, id } = params;
+  const { mode, id, q } = params;
   const filters = parseFilters(params, WEBHOOK_FILTERS);
-  const filtered = hasActiveFilters(filters, WEBHOOK_FILTERS);
+  const filtered = hasActiveFilters(filters, WEBHOOK_FILTERS) || q;
 
-  const webhooks = await getWebhooksPage(filters, parsePage(params.page));
+  const webhooks = await getWebhooksPage(filters, q, parsePage(params.page));
   const pipelines = await getPipelines();
   const environments = await getEnvironments();
 
@@ -82,7 +82,7 @@ export default async function Webhooks({ searchParams }: { searchParams: SearchP
           <>
             <div className={styles.filters}>
               <div className={styles['filters-bar']}>
-                <SearchInput placeholder={"Search webhooks..."} styles={styles} />
+                <SearchInput placeholder={"Search by pipeline, repo, environment..."} styles={styles} />
                 <QueryFilterListbox id={"active"} name={"active"} options={WEBHOOK_FILTERS.active} value={filters.active} />
                 <QueryFilterListbox id={"recency"} name={"recency"} options={WEBHOOK_FILTERS.recency} value={filters.recency} />
               </div>
