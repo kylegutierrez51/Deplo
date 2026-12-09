@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import { decryptSecret } from '@/lib/utils/crypto';
-import type { Secret as PrismaSecret, EnvironmentType } from '@/generated/prisma';
+import type { Prisma, Secret as PrismaSecret, EnvironmentType } from '@/generated/prisma';
 import { ALL, SECRET_FILTERS, type SecretFilters } from '@/lib/filters/options';
 import { dateRangeCutoff, parseFilters } from '@/lib/filters/parse';
 import { DEFAULT_PAGE_SIZE, pageWindow, type Page } from '@/lib/utils/pagination';
@@ -15,11 +15,18 @@ export type Secret = Omit<PrismaSecret, 'encryptedValue' | 'authTag' | 'iv'> & {
 
 export type SecretDetail = Secret & { value: string };
 
-function secretsWhere({ environment, updated }: SecretFilters) {
+function secretsWhere({ environment, updated }: SecretFilters, query = ""): Prisma.SecretWhereInput {
   const updatedSince = dateRangeCutoff(updated);
   return {
     ...(environment !== ALL && { environment: { type: environment.toUpperCase() as EnvironmentType } }),
     ...(updatedSince && { updatedAt: { gte: updatedSince } }),
+    ...(query && {
+      OR: [
+        { key: { contains: query, mode: "insensitive" } },
+        { notes: { contains: query, mode: "insensitive" } },
+        { environment: { name: { contains: query, mode: "insensitive" } } }
+      ],
+    }),
   };
 }
 
@@ -48,8 +55,8 @@ export async function getSecrets(filters: SecretFilters = parseFilters({}, SECRE
   return findSecrets({ where: secretsWhere(filters) });
 }
 
-export async function getSecretsPage(filters: SecretFilters, page: number, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Secret>> {
-  const where = secretsWhere(filters);
+export async function getSecretsPage(filters: SecretFilters, query = "", page: number, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Secret>> {
+  const where = secretsWhere(filters, query);
   const total = await prisma.secret.count({ where });
   const { skip, take, ...meta } = pageWindow(page, total, pageSize);
 
