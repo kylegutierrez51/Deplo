@@ -9,6 +9,7 @@ import type { RunStatus, RunTrigger } from '@/lib/types';
 import type { Run } from '@/lib/data/runs';
 import { capitalize } from "@/lib/utils/string";
 import { formatDate, getDuration } from "@/lib/utils/date";
+import { shortSha } from '@/lib/utils/git';
 import EnvironmentLabel from './EnvironmentLabel';
 import RepoLink from '@/components/ui/RepoLink';
 
@@ -21,6 +22,7 @@ interface RunModalProps {
   pipelineName: Run['pipelineName'];
   runNumber: number;
   repoUrl: string | null;
+  commitSha: string | null;
   environment: Run['environment'];
   trigger: RunTrigger;
   startedAt: Date | null;
@@ -36,6 +38,7 @@ export default function RunModal({
   pipelineName,
   runNumber,
   repoUrl,
+  commitSha,
   environment,
   trigger,
   startedAt,
@@ -61,6 +64,14 @@ export default function RunModal({
             <div className={styles['pipeline-detail']}>
               <span className={styles['pipeline']}>{pipelineName} <span className={styles['run-number']}>#{runNumber}</span></span>
               {repoUrl && <span className={styles.repo}><RepoLink repoUrl={repoUrl} /></span>}
+              {commitSha &&
+                <>
+                  <span className={styles.commitHash} title={commitSha}>
+                    <ion-icon name="git-commit-outline"></ion-icon>
+                    {shortSha(commitSha)}
+                  </span>
+                </>
+              }
             </div>
           </div>
           {status && (
@@ -72,10 +83,10 @@ export default function RunModal({
         </div>
 
         <div className={styles.detailsRow}>
-            <div className={styles.item}>
-              <label>Environment</label>
-              <span className={styles.environmentValue}>{environment ? <EnvironmentLabel environment={environment} /> : 'None'}</span>
-            </div>
+          <div className={styles.item}>
+            <label>Environment</label>
+            <span className={styles.environmentValue}>{environment ? <EnvironmentLabel environment={environment} /> : 'None'}</span>
+          </div>
           {trigger && (
             <div className={styles.item}>
               <label>Trigger</label>

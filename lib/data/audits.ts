@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import type { AuditAction as PrismaAuditAction, ResourceType as PrismaResourceType, AuditLog as PrismaAuditLog } from "@/generated/prisma";
+import type { Prisma, AuditAction as PrismaAuditAction, ResourceType as PrismaResourceType, AuditLog as PrismaAuditLog } from "@/generated/prisma";
 import type { AuditAction, AuditMeta, ResourceType } from "@/lib/types";
 import { ALL, AUDIT_FILTERS, type AuditFilters } from "@/lib/filters/options";
 import { dateRangeCutoff, invert, parseFilters } from "@/lib/filters/parse";
@@ -51,12 +51,27 @@ function parseAuditMeta(value: unknown): AuditMeta | null {
 
 const RESOURCE_TO_PRISMA = invert(RESOURCE_MAP);
 
-export async function getAuditsPage(filters: AuditFilters = parseFilters({}, AUDIT_FILTERS), page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Audit>> {
+export async function getAuditsPage(filters: AuditFilters = parseFilters({}, AUDIT_FILTERS), query = "", page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Audit>> {
   const { resource, range, recency } = filters;
   const createdSince = dateRangeCutoff(range);
-  const where = {
+
+  const search = query.trim().toLowerCase();
+  const matchingActions = (
+    Object.keys(ACTION_MAP) as PrismaAuditAction[]
+  ).filter((action) =>
+    ACTION_MAP[action].toLowerCase().includes(search)
+  );
+
+  const where: Prisma.AuditLogWhereInput = {
     ...(resource !== ALL && { resourceType: RESOURCE_TO_PRISMA[resource] }),
     ...(createdSince && { createdAt: { gte: createdSince } }),
+    ...(search && {
+      OR: [
+        { action: { in: matchingActions } },
+        { resourceLabel: { contains: search, mode: "insensitive" } },
+        { actor: { contains: search, mode: "insensitive" } },
+      ],
+    }),
   };
   const direction = recency === "least-recent" ? "asc" : "desc";
 
@@ -69,7 +84,7 @@ export async function getAuditsPage(filters: AuditFilters = parseFilters({}, AUD
     take,
     orderBy: [{ createdAt: direction }, { id: direction }],
     include: {
-      user: { select: { name: true }}
+      user: { select: { name: true } }
     }
   });
 
@@ -87,7 +102,7 @@ export async function getAuditById(id: string): Promise<Audit | null> {
   const audit = await prisma.auditLog.findUnique({
     where: { id },
     include: {
-      user: { select: { name: true }}
+      user: { select: { name: true } }
     }
   });
 

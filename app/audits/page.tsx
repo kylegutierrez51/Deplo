@@ -13,22 +13,23 @@ import AuditModalController from "@/components/audits/AuditModalController";
 import AutoRefresh from "@/components/ui/AutoRefresh";
 import { getAuditsPage, getAuditById } from '@/lib/data/audits';
 import { AUDIT_FILTERS } from '@/lib/filters/options';
-import { hasActiveFilters, parseFilters } from '@/lib/filters/parse';
+import { hasActiveFilters, parseFilters, parseQuery } from '@/lib/filters/parse';
 import { parsePage } from '@/lib/utils/pagination';
 
 const REFRESH_INTERVAL_MS = 30_000;
 
-type SearchParams = Promise<{ mode?: string; id?: string; resource?: string; range?: string; recency?: string; page?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; resource?: string; range?: string; recency?: string; page?: string; q?: string | string[]; }>;
 
 export const metadata: Metadata = { title: "Audits" };
 
 export default async function AuditLog({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const { mode, id } = params;
+  const { mode, id, q } = params;
   const filters = parseFilters(params, AUDIT_FILTERS);
-  const filtered = hasActiveFilters(filters, AUDIT_FILTERS);
+  const query = parseQuery(q);
+  const filtered = hasActiveFilters(filters, AUDIT_FILTERS) || query !== "";
 
-  const audits = await getAuditsPage(filters, parsePage(params.page));
+  const audits = await getAuditsPage(filters, query, parsePage(params.page));
 
   const record = id ? await getAuditById(id) : undefined;
 
@@ -58,7 +59,7 @@ export default async function AuditLog({ searchParams }: { searchParams: SearchP
             <div className={styles.filters}>
               <div className={styles['filters-bar']}>
                 <SearchInput
-                  placeholder={"Search events, users, resources..."} styles={styles} />
+                  placeholder={"Search by action, resource, actor..."} styles={styles} />
                 <QueryFilterListbox id={"resource"} name={"resource"} options={AUDIT_FILTERS.resource} value={filters.resource} />
                 <QueryFilterListbox id={"range"} name={"range"} options={AUDIT_FILTERS.range} value={filters.range} />
                 <QueryFilterListbox id={"recency"} name={"recency"} options={AUDIT_FILTERS.recency} value={filters.recency} />
@@ -71,7 +72,7 @@ export default async function AuditLog({ searchParams }: { searchParams: SearchP
                   <table className={`${styles.table} ${layoutStyles['audit-table']}`} aria-label="Audit log">
                     <thead>
                       <tr>
-                        {["Action","Resource","Actor","Time","Open resource"].map(column => (
+                        {["Action", "Resource", "Actor", "Time", "Open resource"].map(column => (
                           <th key={column} scope="col">{column === 'Open resource' ? <span className={styles['sr-only']}>{column}</span> : column}</th>
                         ))}
                       </tr>

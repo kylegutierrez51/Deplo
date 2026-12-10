@@ -13,20 +13,21 @@ import EnvModalController from '@/components/environments/EnvModalController';
 import { getEnvironmentById, getEnvironmentsPage } from '@/lib/data/environments';
 import { redirect } from 'next/navigation';
 import { ENVIRONMENT_FILTERS } from '@/lib/filters/options';
-import { hasActiveFilters, parseFilters } from '@/lib/filters/parse';
+import { hasActiveFilters, parseFilters, parseQuery } from '@/lib/filters/parse';
 import { parsePage } from '@/lib/utils/pagination';
 
-type SearchParams = Promise<{ mode?: string; id?: string; environment?: string; updated?: string; page?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; environment?: string; updated?: string; page?: string; q?: string | string[]; }>;
 
 export const metadata: Metadata = { title: "Environments" };
 
 export default async function Environments({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const { mode, id } = params;
+  const { mode, id, q } = params;
   const filters = parseFilters(params, ENVIRONMENT_FILTERS);
-  const filtered = hasActiveFilters(filters, ENVIRONMENT_FILTERS);
+  const query = parseQuery(q);
+  const filtered = hasActiveFilters(filters, ENVIRONMENT_FILTERS) || query !== "";
 
-  const environments = await getEnvironmentsPage(filters, parsePage(params.page));
+  const environments = await getEnvironmentsPage(filters, query, parsePage(params.page));
 
   const record = id ? await getEnvironmentById(id) : undefined;
 
@@ -55,7 +56,7 @@ export default async function Environments({ searchParams }: { searchParams: Sea
           <>
             <div className={styles.filters}>
               <div className={styles['filters-bar']}>
-                <SearchInput placeholder={"Search environments..."} styles={styles} />
+                <SearchInput placeholder={"Search by environment..."} styles={styles} />
                 <QueryFilterListbox id={"environment"} name={"environment"} options={ENVIRONMENT_FILTERS.environment} value={filters.environment} />
                 <QueryFilterListbox id={"updated"} name={"updated"} options={ENVIRONMENT_FILTERS.updated} value={filters.updated} />
               </div>

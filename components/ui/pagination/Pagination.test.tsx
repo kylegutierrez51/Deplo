@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
 import userEvent from '@testing-library/user-event';
 import Pagination from '@/components/ui/pagination/Pagination';
 
@@ -53,7 +55,36 @@ describe('Pagination', () => {
     search = 'status=failed&page=9';
     renderAt(9);
 
-    expect(hrefOf('Page 10')).toBe('/runs?status=failed&page=10');
+    expect(hrefOf('Page 10')).toBe('/runs?page=10&status=failed');
+  });
+
+  it('hydrates the same links when duplicate query keys are grouped on the server', async () => {
+    const pagination = <Pagination page={2} pageCount={3} total={21} pageSize={10} />;
+    search = 'q=+secret+created&q=+secret+updated&page=2';
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(pagination);
+    document.body.appendChild(container);
+    const serverHref = container.querySelector('[aria-label="Page 3"]')?.getAttribute('href');
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const onRecoverableError = jest.fn();
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+
+    try {
+      search = 'q=+secret+created&page=2&q=+secret+updated';
+      await act(async () => {
+        root = hydrateRoot(container, pagination, { onRecoverableError });
+      });
+
+      expect(consoleError).not.toHaveBeenCalled();
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(serverHref).toBe('/runs?page=3&q=+secret+created&q=+secret+updated');
+      expect(container.querySelector('[aria-label="Page 3"]')).toHaveAttribute('href', serverHref);
+      expect(container.querySelector('[rel="next"]')).toHaveAttribute('href', serverHref);
+    } finally {
+      await act(async () => { root?.unmount(); });
+      container.remove();
+      consoleError.mockRestore();
+    }
   });
 
   // Page 1 is the default, so it leaves the URL the way choosing a default filter does.
@@ -118,7 +149,7 @@ describe('jumping to a page from an ellipsis', () => {
 
     await user.type(input(), '15{Enter}');
 
-    expect(push).toHaveBeenCalledWith('/runs?status=failed&page=15');
+    expect(push).toHaveBeenCalledWith('/runs?page=15&status=failed');
   });
 
   it('goes to the last page for a number past the end', async () => {
@@ -126,7 +157,7 @@ describe('jumping to a page from an ellipsis', () => {
 
     await user.type(input(), '500{Enter}');
 
-    expect(push).toHaveBeenCalledWith('/runs?status=failed&page=22');
+    expect(push).toHaveBeenCalledWith('/runs?page=22&status=failed');
   });
 
   it('accepts only digits', async () => {

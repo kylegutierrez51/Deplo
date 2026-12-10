@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import type { Environment as PrismaEnvironment, EnvironmentType } from "@/generated/prisma/client";
+import type { Prisma, Environment as PrismaEnvironment, EnvironmentType } from "@/generated/prisma/client";
 import { ALL, ENVIRONMENT_FILTERS, type EnvironmentFilters } from "@/lib/filters/options";
 import { dateRangeCutoff, parseFilters } from "@/lib/filters/parse";
 import { DEFAULT_PAGE_SIZE, pageWindow, type Page } from "@/lib/utils/pagination";
@@ -10,11 +10,16 @@ export type Environment = Omit<PrismaEnvironment, "type" | "createdById"> & {
   createdBy?: string | null;
 };
 
-function environmentsWhere({ environment, updated }: EnvironmentFilters) {
+function environmentsWhere({ environment, updated }: EnvironmentFilters, query = ""): Prisma.EnvironmentWhereInput {
   const updatedSince = dateRangeCutoff(updated);
   return {
     ...(environment !== ALL && { type: environment.toUpperCase() as EnvironmentType }),
     ...(updatedSince && { updatedAt: { gte: updatedSince } }),
+    ...(query && {
+      OR: [
+        { name: { contains: query, mode: "insensitive" } },
+      ],
+    }),
   };
 }
 
@@ -34,8 +39,9 @@ export async function getEnvironments(filters: EnvironmentFilters = parseFilters
   return findEnvironments({ where: environmentsWhere(filters) });
 }
 
-export async function getEnvironmentsPage(filters: EnvironmentFilters, page: number, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Environment>> {
-  const where = environmentsWhere(filters);
+export async function getEnvironmentsPage(filters: EnvironmentFilters, query = "", page: number, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Environment>> {
+  const search = query.trim().toLowerCase();
+  const where = environmentsWhere(filters, search);
   const total = await prisma.environment.count({ where });
   const { skip, take, ...meta } = pageWindow(page, total, pageSize);
 

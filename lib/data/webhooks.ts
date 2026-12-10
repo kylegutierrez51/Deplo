@@ -1,7 +1,6 @@
 import prisma from '@/lib/prisma';
 import type { EventType, EnvType } from '@/lib/types';
-import type { EventType as PrismaEventType, Webhook as PrismaWebhook } from '@/generated/prisma';
-import type { Prisma } from '@/generated/prisma/client';
+import type { Prisma, EventType as PrismaEventType, Webhook as PrismaWebhook } from '@/generated/prisma';
 import { ALL, WEBHOOK_FILTERS, type WebhookFilters } from '@/lib/filters/options';
 import { parseFilters } from '@/lib/filters/parse';
 import { DEFAULT_PAGE_SIZE, pageWindow, type Page } from '@/lib/utils/pagination';
@@ -41,10 +40,19 @@ const WEBHOOK_ORDER: Record<WebhookFilters['recency'], Prisma.WebhookOrderByWith
 
 
 
-export async function getWebhooksPage(filters: WebhookFilters = parseFilters({}, WEBHOOK_FILTERS), page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Webhook>> {
+export async function getWebhooksPage(filters: WebhookFilters = parseFilters({}, WEBHOOK_FILTERS), query = "", page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Webhook>> {
+  const search = query.trim().toLowerCase();
   const { active, recency } = filters;
-  const where = {
+
+  const where: Prisma.WebhookWhereInput = {
     ...(active !== ALL && { isActive: active === 'active' }),
+    ...(search && {
+      OR: [
+        { pipeline: { name: { contains: search, mode: "insensitive" } } },
+        { pipeline: { repoUrl: { contains: search, mode: "insensitive" } } },
+        { environment: { name: { contains: search, mode: "insensitive" } } }
+      ],
+    }),
   };
 
   const total = await prisma.webhook.count({ where });
@@ -90,7 +98,7 @@ export async function getWebhookById(id: string): Promise<Webhook | null> {
       environment: {
         select: { name: true, type: true }
       },
-      createdBy: { select: { name: true }}
+      createdBy: { select: { name: true } }
     }
   });
 

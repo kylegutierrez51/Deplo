@@ -17,7 +17,7 @@ import { getPipelines } from "@/lib/data/pipelines";
 import { getEnvironments } from "@/lib/data/environments";
 import { redirect } from 'next/navigation';
 import { WEBHOOK_FILTERS } from '@/lib/filters/options';
-import { hasActiveFilters, parseFilters } from '@/lib/filters/parse';
+import { hasActiveFilters, parseFilters, parseQuery } from '@/lib/filters/parse';
 import { parsePage } from '@/lib/utils/pagination';
 import { readPublicUrl } from '@/lib/webhooks/endpoint';
 
@@ -36,17 +36,18 @@ function publicUrlFromEnv(): string | null {
   return url;
 }
 
-type SearchParams = Promise<{ mode?: string; id?: string; active?: string; recency?: string; page?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; active?: string; recency?: string; page?: string; q?: string | string[] }>;
 
 export const metadata: Metadata = { title: "Webhooks" };
 
 export default async function Webhooks({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const { mode, id } = params;
+  const { mode, id, q } = params;
   const filters = parseFilters(params, WEBHOOK_FILTERS);
-  const filtered = hasActiveFilters(filters, WEBHOOK_FILTERS);
+  const query = parseQuery(q);
+  const filtered = hasActiveFilters(filters, WEBHOOK_FILTERS) || query !== "";
 
-  const webhooks = await getWebhooksPage(filters, parsePage(params.page));
+  const webhooks = await getWebhooksPage(filters, query, parsePage(params.page));
   const pipelines = await getPipelines();
   const environments = await getEnvironments();
 
@@ -82,7 +83,7 @@ export default async function Webhooks({ searchParams }: { searchParams: SearchP
           <>
             <div className={styles.filters}>
               <div className={styles['filters-bar']}>
-                <SearchInput placeholder={"Search webhooks..."} styles={styles} />
+                <SearchInput placeholder={"Search by pipeline, repo, environment..."} styles={styles} />
                 <QueryFilterListbox id={"active"} name={"active"} options={WEBHOOK_FILTERS.active} value={filters.active} />
                 <QueryFilterListbox id={"recency"} name={"recency"} options={WEBHOOK_FILTERS.recency} value={filters.recency} />
               </div>

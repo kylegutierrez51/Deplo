@@ -4,11 +4,10 @@ type RawParam = string | string[] | undefined;
 
 
 /*
- * Reads a page's filter out of its searchParams. Every value is checked against the options.
- * If an unknown option like `?status=UNKNOWN` or a repeated key (`status=failed&status=running` -- nextjs builds it as [ failed, status ])
- * is entered, this keeps only the first value of a repeated key, then falls back to the
- * default (first) option for anything unrecognised, so a hand-edited value never reaches Prisma.
- */
+Reads a page's URL params for filters, and returns JSON -- { status: "running", updated: "7days" }
+For duplicate entries, `status=failed&status=running`, it returns the first value -- { status: "failed"}
+Falls back to the default option (typically 'All') for any filter in the URL that is unrecognized
+*/
 export function parseFilters<D extends FilterDefinitions>(
   searchParams: Record<string, RawParam>,
   definitions: D,
@@ -20,6 +19,13 @@ export function parseFilters<D extends FilterDefinitions>(
       return [key, (options.find((option) => option.value === value) ?? options[0]).value];
     }),
   ) as FiltersOf<D>;
+}
+
+
+
+export function parseQuery(raw: RawParam) {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value?.trim() ?? "";
 }
 
 /** True when any filter is off its default value */

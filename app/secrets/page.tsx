@@ -14,20 +14,21 @@ import { getSecretById, getSecretsPage } from '@/lib/data/secrets';
 import { getEnvironments } from '@/lib/data/environments';
 import { redirect } from 'next/navigation';
 import { SECRET_FILTERS } from '@/lib/filters/options';
-import { hasActiveFilters, parseFilters } from '@/lib/filters/parse';
+import { hasActiveFilters, parseFilters, parseQuery } from '@/lib/filters/parse';
 import { parsePage } from '@/lib/utils/pagination';
 
-type SearchParams = Promise<{ mode?: string; id?: string; environment?: string; page?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; environment?: string; page?: string; q?: string | string[]; }>;
 
 export const metadata: Metadata = { title: "Secrets" };
 
 export default async function Secrets({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const { mode, id } = params;
+  const { mode, id, q } = params;
   const filters = parseFilters(params, SECRET_FILTERS);
-  const filtered = hasActiveFilters(filters, SECRET_FILTERS);
+  const query = parseQuery(q);
+  const filtered = hasActiveFilters(filters, SECRET_FILTERS) || query !== "";
 
-  const secrets = await getSecretsPage(filters, parsePage(params.page));
+  const secrets = await getSecretsPage(filters, query, parsePage(params.page));
 
   const record = id ? await getSecretById(id) : undefined;
 
@@ -57,7 +58,7 @@ export default async function Secrets({ searchParams }: { searchParams: SearchPa
           <>
             <div className={styles.filters}>
               <div className={styles['filters-bar']}>
-                <SearchInput placeholder={"Filter by key or notes..."} styles={styles} />
+                <SearchInput placeholder={"Search by key, environment, notes..."} styles={styles} />
                 <QueryFilterListbox id={"environment"} name={"environment"} options={SECRET_FILTERS.environment} value={filters.environment} />
                 <QueryFilterListbox id={"updated"} name={"updated"} options={SECRET_FILTERS.updated} value={filters.updated} />
               </div>

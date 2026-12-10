@@ -46,7 +46,7 @@ export default function LogsTab({ logs, logFilters, runStatus }: LogsTabProps) {
   const highestAttempt = attemptsForStage.length ? Math.max(...attemptsForStage) : 0;
 
   if (attempt === null && attemptsForStage.length) setAttempt(highestAttempt);
-  
+
   if (selectedLogIndex === undefined && logFilters.length) setSelectedLogIndex(logFilters[0].value);
 
   const selectedLog = logs.find(l => l.stageId === selectedLogIndex && l.attempt === attempt);
@@ -81,9 +81,6 @@ export default function LogsTab({ logs, logFilters, runStatus }: LogsTabProps) {
               ))
             }
           />
-          <SearchInput
-            placeholder={"Search logs..."}
-            styles={styles} />
         </div>
       </div>
 

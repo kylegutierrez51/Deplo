@@ -26,9 +26,13 @@ interface PaginationProps {
 export default function Pagination({ page, pageCount, total, pageSize }: PaginationProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  // SSR can group duplicate keys differently from the browser. Stable sorting
+  // makes link attributes identical while preserving the order of their values.
+  params.sort();
 
   const hrefFor = (target: number) =>
-    withParams(pathname, searchParams, { id: null, mode: null, page: target === 1 ? null : String(target) }); // does not show `page?=1` in URL
+    withParams(pathname, params, { id: null, mode: null, page: target === 1 ? null : String(target) }); // does not show `page?=1` in URL
 
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);

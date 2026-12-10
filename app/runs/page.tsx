@@ -13,23 +13,24 @@ import RunModalController from "@/components/runs/RunModalController";
 import AutoRefresh from "@/components/ui/AutoRefresh";
 import { getRunsPage, getRunById, countActiveRuns } from "@/lib/data/runs";
 import { RUN_FILTERS } from "@/lib/filters/options";
-import { hasActiveFilters, parseFilters } from "@/lib/filters/parse";
+import { hasActiveFilters, parseFilters, parseQuery } from "@/lib/filters/parse";
 import { parsePage } from "@/lib/utils/pagination";
 import { redirect } from 'next/navigation';
 
 const REFRESH_INTERVAL_MS = 10_000;
 
-type SearchParams = Promise<{ mode?: string; id?: string; status?: string; trigger?: string; environment?: string; recency?: string; page?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; status?: string; trigger?: string; environment?: string; recency?: string; page?: string; q?: string | string[]; }>;
 
 export const metadata: Metadata = { title: "Runs" };
 
 export default async function RunHistory({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const { mode, id } = params;
+  const { mode, id, q } = params;
   const filters = parseFilters(params, RUN_FILTERS);
-  const filtered = hasActiveFilters(filters, RUN_FILTERS);
+  const query = parseQuery(q)
+  const filtered = hasActiveFilters(filters, RUN_FILTERS) || query !== "";
 
-  const [runs, activeRuns] = await Promise.all([getRunsPage(filters, parsePage(params.page)), countActiveRuns()]);
+  const [runs, activeRuns] = await Promise.all([getRunsPage(filters, query, parsePage(params.page)), countActiveRuns()]);
 
   const record = id ? await getRunById(id) : undefined;
 
@@ -62,7 +63,7 @@ export default async function RunHistory({ searchParams }: { searchParams: Searc
             <div className={`${styles.filters} ${layoutStyles['run-filters']}`}>
               <div className={styles['filters-bar']}>
                 <SearchInput
-                  placeholder={"Search pipelines, commits..."} styles={styles} />
+                  placeholder={"Search by pipeline, commit..."} styles={styles} />
                 <QueryFilterListbox id={"status"} name={"status"} options={RUN_FILTERS.status} value={filters.status} />
                 <QueryFilterListbox id={"trigger"} name={"trigger"} options={RUN_FILTERS.trigger} value={filters.trigger} />
                 <QueryFilterListbox id={"environment"} name={"environment"} options={RUN_FILTERS.environment} value={filters.environment} />

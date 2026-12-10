@@ -14,22 +14,23 @@ import WebhookEventModalController from "@/components/webhook-events/WebhookEven
 import AutoRefresh from "@/components/ui/AutoRefresh";
 import { getWebhookEventsPage, getWebhookEventById } from '@/lib/data/webhook-events';
 import { WEBHOOK_EVENT_FILTERS } from '@/lib/filters/options';
-import { hasActiveFilters, parseFilters } from '@/lib/filters/parse';
+import { hasActiveFilters, parseFilters, parseQuery } from '@/lib/filters/parse';
 import { parsePage } from '@/lib/utils/pagination';
 
 const REFRESH_INTERVAL_MS = 15_000;
 
-type SearchParams = Promise<{ mode?: string; id?: string; status?: string; 'event-type'?: string; page?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; status?: string; 'event-type'?: string; page?: string; q?: string | string[]; }>;
 
 export const metadata: Metadata = { title: "Events" };
 
 export default async function WebhookEvents({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const { mode, id } = params;
+  const { mode, id, q } = params;
   const filters = parseFilters(params, WEBHOOK_EVENT_FILTERS);
-  const filtered = hasActiveFilters(filters, WEBHOOK_EVENT_FILTERS);
+  const query = parseQuery(q);
+  const filtered = hasActiveFilters(filters, WEBHOOK_EVENT_FILTERS) || query !== "";
 
-  const webhookEvents = await getWebhookEventsPage(filters, parsePage(params.page));
+  const webhookEvents = await getWebhookEventsPage(filters, query, parsePage(params.page));
   const { counts } = webhookEvents;
 
   const record = id ? await getWebhookEventById(id) : undefined;
@@ -51,7 +52,7 @@ export default async function WebhookEvents({ searchParams }: { searchParams: Se
           subtitle="Incoming webhook deliveries from GitHub.">
           <RefreshButton />
         </Subheader>
-        
+
         <AutoRefresh intervalMs={REFRESH_INTERVAL_MS} />
 
         {webhookEvents.total > 0 || filtered ? (
@@ -68,7 +69,7 @@ export default async function WebhookEvents({ searchParams }: { searchParams: Se
             <div className={styles.filters}>
               <div className={styles['filters-bar']}>
                 <SearchInput
-                  placeholder={"Search repo, branch, commit, pipeline, delivery ID..."}
+                  placeholder={"Search by repo, branch, commit, pipeline..."}
                   styles={styles} />
                 <QueryFilterListbox id={"status"} name={"status"} options={WEBHOOK_EVENT_FILTERS.status} value={filters.status} />
                 <QueryFilterListbox id={"event-type"} name={"event-type"} options={WEBHOOK_EVENT_FILTERS['event-type']} value={filters['event-type']} />
@@ -82,7 +83,7 @@ export default async function WebhookEvents({ searchParams }: { searchParams: Se
                   <table className={`${styles.table} ${layoutStyles['event-table']}`} aria-label="Webhook events">
                     <thead>
                       <tr>
-                        {["Status","Event","Repository","Branch","Commit","Pipeline","Received"].map(column => (
+                        {["Status", "Event", "Repository", "Branch", "Commit", "Pipeline", "Received"].map(column => (
                           <th key={column} scope="col">{column}</th>
                         ))}
                       </tr>
