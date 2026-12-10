@@ -13,12 +13,12 @@ import AuditModalController from "@/components/audits/AuditModalController";
 import AutoRefresh from "@/components/ui/AutoRefresh";
 import { getAuditsPage, getAuditById } from '@/lib/data/audits';
 import { AUDIT_FILTERS } from '@/lib/filters/options';
-import { hasActiveFilters, parseFilters } from '@/lib/filters/parse';
+import { hasActiveFilters, parseFilters, parseQuery } from '@/lib/filters/parse';
 import { parsePage } from '@/lib/utils/pagination';
 
 const REFRESH_INTERVAL_MS = 30_000;
 
-type SearchParams = Promise<{ mode?: string; id?: string; resource?: string; range?: string; recency?: string; page?: string; q?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; resource?: string; range?: string; recency?: string; page?: string; q?: string | string[]; }>;
 
 export const metadata: Metadata = { title: "Audits" };
 
@@ -26,9 +26,10 @@ export default async function AuditLog({ searchParams }: { searchParams: SearchP
   const params = await searchParams;
   const { mode, id, q } = params;
   const filters = parseFilters(params, AUDIT_FILTERS);
-  const filtered = hasActiveFilters(filters, AUDIT_FILTERS) || q;
+  const query = parseQuery(q);
+  const filtered = hasActiveFilters(filters, AUDIT_FILTERS) || query !== "";
 
-  const audits = await getAuditsPage(filters, q, parsePage(params.page));
+  const audits = await getAuditsPage(filters, query, parsePage(params.page));
 
   const record = id ? await getAuditById(id) : undefined;
 

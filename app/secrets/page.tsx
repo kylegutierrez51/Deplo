@@ -14,10 +14,10 @@ import { getSecretById, getSecretsPage } from '@/lib/data/secrets';
 import { getEnvironments } from '@/lib/data/environments';
 import { redirect } from 'next/navigation';
 import { SECRET_FILTERS } from '@/lib/filters/options';
-import { hasActiveFilters, parseFilters } from '@/lib/filters/parse';
+import { hasActiveFilters, parseFilters, parseQuery } from '@/lib/filters/parse';
 import { parsePage } from '@/lib/utils/pagination';
 
-type SearchParams = Promise<{ mode?: string; id?: string; environment?: string; page?: string; q?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; environment?: string; page?: string; q?: string | string[]; }>;
 
 export const metadata: Metadata = { title: "Secrets" };
 
@@ -25,9 +25,10 @@ export default async function Secrets({ searchParams }: { searchParams: SearchPa
   const params = await searchParams;
   const { mode, id, q } = params;
   const filters = parseFilters(params, SECRET_FILTERS);
-  const filtered = hasActiveFilters(filters, SECRET_FILTERS) || q;
+  const query = parseQuery(q);
+  const filtered = hasActiveFilters(filters, SECRET_FILTERS) || query !== "";
 
-  const secrets = await getSecretsPage(filters, q, parsePage(params.page));
+  const secrets = await getSecretsPage(filters, query, parsePage(params.page));
 
   const record = id ? await getSecretById(id) : undefined;
 

@@ -17,7 +17,7 @@ import {
 } from "@/lib/data/pipelines";
 import { getEnvironments } from "@/lib/data/environments";
 import { PIPELINE_FILTERS } from "@/lib/filters/options";
-import { hasActiveFilters, parseFilters } from "@/lib/filters/parse";
+import { hasActiveFilters, parseFilters, parseQuery } from "@/lib/filters/parse";
 import { parsePage } from "@/lib/utils/pagination";
 import { redirect } from "next/navigation";
 
@@ -26,7 +26,7 @@ type SearchParams = Promise<{
   id?: string;
   status?: string;
   page?: string;
-  q?: string;
+  q?: string | string[];
 }>;
 
 export const metadata: Metadata = { title: "Pipelines" };
@@ -39,10 +39,11 @@ export default async function Pipelines({
   const params = await searchParams;
   const { mode, id, q } = params;
   const filters = parseFilters(params, PIPELINE_FILTERS);
-  const filtered = hasActiveFilters(filters, PIPELINE_FILTERS) || q;
+  const query = parseQuery(q);
+  const filtered = hasActiveFilters(filters, PIPELINE_FILTERS) || query !== "";
 
   const [pipelines, totalPipelines] = await Promise.all([
-    getPipelinesPage(filters, q, parsePage(params.page)),
+    getPipelinesPage(filters, query, parsePage(params.page)),
     countPipelines(),
   ]);
 

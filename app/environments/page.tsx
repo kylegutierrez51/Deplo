@@ -13,10 +13,10 @@ import EnvModalController from '@/components/environments/EnvModalController';
 import { getEnvironmentById, getEnvironmentsPage } from '@/lib/data/environments';
 import { redirect } from 'next/navigation';
 import { ENVIRONMENT_FILTERS } from '@/lib/filters/options';
-import { hasActiveFilters, parseFilters } from '@/lib/filters/parse';
+import { hasActiveFilters, parseFilters, parseQuery } from '@/lib/filters/parse';
 import { parsePage } from '@/lib/utils/pagination';
 
-type SearchParams = Promise<{ mode?: string; id?: string; environment?: string; updated?: string; page?: string; q?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; environment?: string; updated?: string; page?: string; q?: string | string[]; }>;
 
 export const metadata: Metadata = { title: "Environments" };
 
@@ -24,9 +24,10 @@ export default async function Environments({ searchParams }: { searchParams: Sea
   const params = await searchParams;
   const { mode, id, q } = params;
   const filters = parseFilters(params, ENVIRONMENT_FILTERS);
-  const filtered = hasActiveFilters(filters, ENVIRONMENT_FILTERS) || q;
+  const query = parseQuery(q);
+  const filtered = hasActiveFilters(filters, ENVIRONMENT_FILTERS) || query !== "";
 
-  const environments = await getEnvironmentsPage(filters, q, parsePage(params.page));
+  const environments = await getEnvironmentsPage(filters, query, parsePage(params.page));
 
   const record = id ? await getEnvironmentById(id) : undefined;
 

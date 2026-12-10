@@ -14,12 +14,12 @@ import WebhookEventModalController from "@/components/webhook-events/WebhookEven
 import AutoRefresh from "@/components/ui/AutoRefresh";
 import { getWebhookEventsPage, getWebhookEventById } from '@/lib/data/webhook-events';
 import { WEBHOOK_EVENT_FILTERS } from '@/lib/filters/options';
-import { hasActiveFilters, parseFilters } from '@/lib/filters/parse';
+import { hasActiveFilters, parseFilters, parseQuery } from '@/lib/filters/parse';
 import { parsePage } from '@/lib/utils/pagination';
 
 const REFRESH_INTERVAL_MS = 15_000;
 
-type SearchParams = Promise<{ mode?: string; id?: string; status?: string; 'event-type'?: string; page?: string; q?: string; }>;
+type SearchParams = Promise<{ mode?: string; id?: string; status?: string; 'event-type'?: string; page?: string; q?: string | string[]; }>;
 
 export const metadata: Metadata = { title: "Events" };
 
@@ -27,9 +27,10 @@ export default async function WebhookEvents({ searchParams }: { searchParams: Se
   const params = await searchParams;
   const { mode, id, q } = params;
   const filters = parseFilters(params, WEBHOOK_EVENT_FILTERS);
-  const filtered = hasActiveFilters(filters, WEBHOOK_EVENT_FILTERS) || q;
+  const query = parseQuery(q);
+  const filtered = hasActiveFilters(filters, WEBHOOK_EVENT_FILTERS) || query !== "";
 
-  const webhookEvents = await getWebhookEventsPage(filters, q, parsePage(params.page));
+  const webhookEvents = await getWebhookEventsPage(filters, query, parsePage(params.page));
   const { counts } = webhookEvents;
 
   const record = id ? await getWebhookEventById(id) : undefined;

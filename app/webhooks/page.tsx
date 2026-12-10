@@ -17,7 +17,7 @@ import { getPipelines } from "@/lib/data/pipelines";
 import { getEnvironments } from "@/lib/data/environments";
 import { redirect } from 'next/navigation';
 import { WEBHOOK_FILTERS } from '@/lib/filters/options';
-import { hasActiveFilters, parseFilters } from '@/lib/filters/parse';
+import { hasActiveFilters, parseFilters, parseQuery } from '@/lib/filters/parse';
 import { parsePage } from '@/lib/utils/pagination';
 import { readPublicUrl } from '@/lib/webhooks/endpoint';
 
@@ -36,7 +36,7 @@ function publicUrlFromEnv(): string | null {
   return url;
 }
 
-type SearchParams = Promise<{ mode?: string; id?: string; active?: string; recency?: string; page?: string; q?: string }>;
+type SearchParams = Promise<{ mode?: string; id?: string; active?: string; recency?: string; page?: string; q?: string | string[] }>;
 
 export const metadata: Metadata = { title: "Webhooks" };
 
@@ -44,9 +44,10 @@ export default async function Webhooks({ searchParams }: { searchParams: SearchP
   const params = await searchParams;
   const { mode, id, q } = params;
   const filters = parseFilters(params, WEBHOOK_FILTERS);
-  const filtered = hasActiveFilters(filters, WEBHOOK_FILTERS) || q;
+  const query = parseQuery(q);
+  const filtered = hasActiveFilters(filters, WEBHOOK_FILTERS) || query !== "";
 
-  const webhooks = await getWebhooksPage(filters, q, parsePage(params.page));
+  const webhooks = await getWebhooksPage(filters, query, parsePage(params.page));
   const pipelines = await getPipelines();
   const environments = await getEnvironments();
 
