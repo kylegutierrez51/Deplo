@@ -1,4 +1,4 @@
-import { dateRangeCutoff, hasActiveFilters, invert, parseFilters } from '@/lib/filters/parse';
+import { dateRangeCutoff, hasActiveFilters, invert, parseFilters, parseQuery } from '@/lib/filters/parse';
 import { RUN_FILTERS } from '@/lib/filters/options';
 
 const DEFAULTS = { status: 'all', trigger: 'all', environment: 'all', recency: 'most-recent' };
@@ -26,6 +26,21 @@ describe('parseFilters', () => {
 
   it('ignores params that are not filters', () => {
     expect(parseFilters({ id: 'abc', mode: 'edit' }, RUN_FILTERS)).toEqual(DEFAULTS);
+  });
+});
+
+describe('parseQuery', () => {
+  it.each([
+    [undefined, ''],
+    ['', ''],
+    ['   ', ''],
+    ['  Secret Created  ', 'Secret Created'],
+    [['  secret created ', 'secret updated'], 'secret created'],
+    [['', 'secret updated'], ''],
+    [['   ', 'secret updated'], ''],
+    [[], ''],
+  ])('normalizes %j to %j', (raw, expected) => {
+    expect(parseQuery(raw)).toBe(expected);
   });
 });
 
