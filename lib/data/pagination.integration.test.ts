@@ -16,7 +16,7 @@ const ALL_ENVIRONMENTS = parseFilters({}, ENVIRONMENT_FILTERS);
 const SAME_INSTANT = new Date('2026-01-01T00:00:00Z');
 
 const idsOn = async (page: number) =>
-  (await getEnvironmentsPage(ALL_ENVIRONMENTS, page, 5)).rows.map((env) => env.id);
+  (await getEnvironmentsPage(ALL_ENVIRONMENTS, '', page, 5)).rows.map((env) => env.id);
 
 beforeEach(async () => {
   for (let i = 0; i < 12; i++) await makeEnvironment();
@@ -35,7 +35,7 @@ it('gives the same page the same rows on every read', async () => {
 });
 
 it('counts and clamps against the real row count', async () => {
-  const page = await getEnvironmentsPage(ALL_ENVIRONMENTS, 99, 5);
+  const page = await getEnvironmentsPage(ALL_ENVIRONMENTS, '', 99, 5);
 
   expect(page).toMatchObject({ total: 12, page: 3, pageCount: 3 });
   expect(page.rows).toHaveLength(2);
