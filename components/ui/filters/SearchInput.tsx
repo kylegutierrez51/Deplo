@@ -13,10 +13,19 @@ export default function SearchInput({
   placeholder,
   styles = defaultStyles,
 }: SearchInputProps) {
-  const [text, setText] = useState<string>("");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const query = searchParams.get("q") ?? "";
+
+  const [text, setText] = useState<string>(query);
+  const [prevQuery, setPrevQuery] = useState(query);
+
+  // handles cases where user clicks 'Clear Filters', so that the text can clear.
+  if (query !== prevQuery) {
+    setPrevQuery(query);
+    setText(query);
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setText(e.target.value);
