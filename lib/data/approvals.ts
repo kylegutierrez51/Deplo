@@ -54,17 +54,19 @@ const approvalRunInclude = {
 const WAITING = { stageType: 'APPROVAL', status: 'AWAITING_APPROVAL' } as const;
 
 export async function getApprovalsPage(filters: ApprovalFilters = parseFilters({}, APPROVAL_FILTERS), query = "", page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Approval>> {
+  const search = query.trim().toLowerCase();
   const { environment, recency } = filters;
+
   const where: Prisma.StageResultWhereInput = {
     ...WAITING,
     ...(environment !== ALL && { run: { environment: { type: environment.toUpperCase() as EnvironmentType } } }),
-    ...(query && {
+    ...(search && {
       OR: [
-        { run: { pipeline: { name: { contains: query, mode: "insensitive" } } } },
-        { run: { pipeline: { repoUrl: { contains: query, mode: "insensitive" } } } },
-        { run: { branch: { contains: query, mode: "insensitive" } } },
-        { run: { commitSha: { contains: query, mode: "insensitive" } } },
-        { run: { triggeredBy: { name: { contains: query, mode: "insensitive" } } } },
+        { run: { pipeline: { name: { contains: search, mode: "insensitive" } } } },
+        { run: { pipeline: { repoUrl: { contains: search, mode: "insensitive" } } } },
+        { run: { branch: { contains: search, mode: "insensitive" } } },
+        { run: { commitSha: { contains: search, mode: "insensitive" } } },
+        { run: { triggeredBy: { name: { contains: search, mode: "insensitive" } } } },
 
       ],
     }),

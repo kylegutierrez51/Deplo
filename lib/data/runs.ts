@@ -33,15 +33,17 @@ const STATUS_TO_PRISMA = invert(RUN_STATUS_MAP);
 const TRIGGER_TO_PRISMA = invert(RUN_TRIGGER_MAP);
 
 export async function getRunsPage(filters: RunFilters = parseFilters({}, RUN_FILTERS), query = "", page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Run>> {
+  const search = query.trim().toLowerCase();
   const { status, trigger, environment, recency } = filters;
+
   const where: Prisma.PipelineRunWhereInput = {
     ...(status !== ALL && { status: STATUS_TO_PRISMA[status] }),
     ...(trigger !== ALL && { trigger: TRIGGER_TO_PRISMA[trigger] }),
     ...(environment !== ALL && { environment: { type: environment.toUpperCase() as EnvironmentType } }),
-    ...(query && {
+    ...(search && {
       OR: [
-        { pipeline: { name: { contains: query, mode: "insensitive" } } },
-        { commitSha: { contains: query, mode: "insensitive" } },
+        { pipeline: { name: { contains: search, mode: "insensitive" } } },
+        { commitSha: { contains: search, mode: "insensitive" } },
       ],
     }),
   };

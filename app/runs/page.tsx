@@ -62,7 +62,7 @@ export default async function RunHistory({ searchParams }: { searchParams: Searc
             <div className={`${styles.filters} ${layoutStyles['run-filters']}`}>
               <div className={styles['filters-bar']}>
                 <SearchInput
-                  placeholder={"Search pipelines, commits..."} styles={styles} />
+                  placeholder={"Search by pipeline, commit..."} styles={styles} />
                 <QueryFilterListbox id={"status"} name={"status"} options={RUN_FILTERS.status} value={filters.status} />
                 <QueryFilterListbox id={"trigger"} name={"trigger"} options={RUN_FILTERS.trigger} value={filters.trigger} />
                 <QueryFilterListbox id={"environment"} name={"environment"} options={RUN_FILTERS.environment} value={filters.environment} />

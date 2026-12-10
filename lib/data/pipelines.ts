@@ -100,7 +100,8 @@ export async function getPipelinesPage(
   page: number,
   pageSize = DEFAULT_PAGE_SIZE,
 ): Promise<Page<Pipeline>> {
-  const where = pipelinesWhere(filters, query);
+  const search = query.trim().toLowerCase();
+  const where = pipelinesWhere(filters, search);
   const total = await prisma.pipeline.count({ where });
   const { skip, take, ...meta } = pageWindow(page, total, pageSize);
 
@@ -138,9 +139,9 @@ export async function getPipelineById(id: string): Promise<Pipeline | null> {
     createdBy: pipeline.createdBy?.name ?? null,
     defaultEnvironment: defaultEnvironment
       ? {
-          name: defaultEnvironment.name,
-          type: defaultEnvironment.type.toLowerCase() as EnvType,
-        }
+        name: defaultEnvironment.name,
+        type: defaultEnvironment.type.toLowerCase() as EnvType,
+      }
       : null,
   };
 }

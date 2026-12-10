@@ -65,11 +65,11 @@ export async function getAuditsPage(filters: AuditFilters = parseFilters({}, AUD
   const where: Prisma.AuditLogWhereInput = {
     ...(resource !== ALL && { resourceType: RESOURCE_TO_PRISMA[resource] }),
     ...(createdSince && { createdAt: { gte: createdSince } }),
-    ...(query && {
+    ...(search && {
       OR: [
         { action: { in: matchingActions } },
-        { resourceLabel: { contains: query, mode: "insensitive" } },
-        { actor: { contains: query, mode: "insensitive" } },
+        { resourceLabel: { contains: search, mode: "insensitive" } },
+        { actor: { contains: search, mode: "insensitive" } },
       ],
     }),
   };

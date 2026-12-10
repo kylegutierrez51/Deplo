@@ -16,15 +16,17 @@ export type Secret = Omit<PrismaSecret, 'encryptedValue' | 'authTag' | 'iv'> & {
 export type SecretDetail = Secret & { value: string };
 
 function secretsWhere({ environment, updated }: SecretFilters, query = ""): Prisma.SecretWhereInput {
+  const search = query.trim().toLowerCase();
   const updatedSince = dateRangeCutoff(updated);
+
   return {
     ...(environment !== ALL && { environment: { type: environment.toUpperCase() as EnvironmentType } }),
     ...(updatedSince && { updatedAt: { gte: updatedSince } }),
-    ...(query && {
+    ...(search && {
       OR: [
-        { key: { contains: query, mode: "insensitive" } },
-        { notes: { contains: query, mode: "insensitive" } },
-        { environment: { name: { contains: query, mode: "insensitive" } } }
+        { key: { contains: search, mode: "insensitive" } },
+        { notes: { contains: search, mode: "insensitive" } },
+        { environment: { name: { contains: search, mode: "insensitive" } } }
       ],
     }),
   };

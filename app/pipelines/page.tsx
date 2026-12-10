@@ -86,7 +86,7 @@ export default async function Pipelines({
             <div className={styles.filters}>
               <div className={styles["filters-bar"]}>
                 <SearchInput
-                  placeholder={"Search pipelines..."}
+                  placeholder={"Search by pipeline, repo..."}
                   styles={styles}
                 />
                 <QueryFilterListbox

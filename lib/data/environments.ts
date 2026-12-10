@@ -40,7 +40,8 @@ export async function getEnvironments(filters: EnvironmentFilters = parseFilters
 }
 
 export async function getEnvironmentsPage(filters: EnvironmentFilters, query = "", page: number, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Environment>> {
-  const where = environmentsWhere(filters, query);
+  const search = query.trim().toLowerCase();
+  const where = environmentsWhere(filters, search);
   const total = await prisma.environment.count({ where });
   const { skip, take, ...meta } = pageWindow(page, total, pageSize);
 

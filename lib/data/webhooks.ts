@@ -41,14 +41,16 @@ const WEBHOOK_ORDER: Record<WebhookFilters['recency'], Prisma.WebhookOrderByWith
 
 
 export async function getWebhooksPage(filters: WebhookFilters = parseFilters({}, WEBHOOK_FILTERS), query = "", page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<Page<Webhook>> {
+  const search = query.trim().toLowerCase();
   const { active, recency } = filters;
+
   const where: Prisma.WebhookWhereInput = {
     ...(active !== ALL && { isActive: active === 'active' }),
-    ...(query && {
+    ...(search && {
       OR: [
-        { pipeline: { name: { contains: query, mode: "insensitive" } } },
-        { pipeline: { repoUrl: { contains: query, mode: "insensitive" } } },
-        { environment: { name: { contains: query, mode: "insensitive" } } }
+        { pipeline: { name: { contains: search, mode: "insensitive" } } },
+        { pipeline: { repoUrl: { contains: search, mode: "insensitive" } } },
+        { environment: { name: { contains: search, mode: "insensitive" } } }
       ],
     }),
   };

@@ -57,7 +57,7 @@ export default async function Secrets({ searchParams }: { searchParams: SearchPa
           <>
             <div className={styles.filters}>
               <div className={styles['filters-bar']}>
-                <SearchInput placeholder={"Search key, environment, notes..."} styles={styles} />
+                <SearchInput placeholder={"Search by key, environment, notes..."} styles={styles} />
                 <QueryFilterListbox id={"environment"} name={"environment"} options={SECRET_FILTERS.environment} value={filters.environment} />
                 <QueryFilterListbox id={"updated"} name={"updated"} options={SECRET_FILTERS.updated} value={filters.updated} />
               </div>

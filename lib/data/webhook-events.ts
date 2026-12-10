@@ -48,19 +48,21 @@ const STATUS_TO_PRISMA = invert(WEBHOOK_EVENT_STATUS_MAP);
 const EVENT_TYPE_TO_PRISMA = invert(WEBHOOK_EVENT_TYPE_MAP);
 
 export async function getWebhookEventsPage(filters: WebhookEventFilters = parseFilters({}, WEBHOOK_EVENT_FILTERS), query = "", page = 1, pageSize = DEFAULT_PAGE_SIZE): Promise<WebhookEventsPage> {
+  const search = query.trim().toLowerCase();
   const { status, 'event-type': eventType, received } = filters;
+
   const where: Prisma.WebhookEventWhereInput = {
     ...(status !== ALL && { status: STATUS_TO_PRISMA[status] }),
     ...(eventType !== ALL && { eventType: EVENT_TYPE_TO_PRISMA[eventType] }),
-    ...(query && {
+    ...(search && {
       OR: [
-        { pipeline: { name: { contains: query, mode: "insensitive" } } },
-        { pipeline: { repoUrl: { contains: query, mode: "insensitive" } } },
+        { pipeline: { name: { contains: search, mode: "insensitive" } } },
+        { pipeline: { repoUrl: { contains: search, mode: "insensitive" } } },
         // Push commit SHA
         {
           payload: {
             path: ['after'],
-            string_contains: query,
+            string_contains: search,
             mode: 'insensitive',
           },
         },
@@ -69,7 +71,7 @@ export async function getWebhookEventsPage(filters: WebhookEventFilters = parseF
           eventType: 'PUSH',
           payload: {
             path: ['ref'],
-            string_contains: query,
+            string_contains: search,
             mode: 'insensitive',
           },
         },
@@ -78,7 +80,7 @@ export async function getWebhookEventsPage(filters: WebhookEventFilters = parseF
           eventType: 'PULL_REQUEST',
           payload: {
             path: ['pull_request', 'head', 'ref'],
-            string_contains: query,
+            string_contains: search,
             mode: 'insensitive',
           },
         },

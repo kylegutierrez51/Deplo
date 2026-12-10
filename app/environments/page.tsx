@@ -55,7 +55,7 @@ export default async function Environments({ searchParams }: { searchParams: Sea
           <>
             <div className={styles.filters}>
               <div className={styles['filters-bar']}>
-                <SearchInput placeholder={"Search environments..."} styles={styles} />
+                <SearchInput placeholder={"Search by environment..."} styles={styles} />
                 <QueryFilterListbox id={"environment"} name={"environment"} options={ENVIRONMENT_FILTERS.environment} value={filters.environment} />
                 <QueryFilterListbox id={"updated"} name={"updated"} options={ENVIRONMENT_FILTERS.updated} value={filters.updated} />
               </div>
