@@ -14,6 +14,10 @@ const GITHUB_EVENT_MAP: Record<string, EventType> = {
 
 
 export async function POST(req: NextRequest, ctx: RouteContext<'/api/webhook/[id]'>) {
+  // Opt-in benchmark instrumentation. Measure the real handler, including auth and
+  // persistence, but stop before recording the outcome or serializing the response.
+  const benchmarkStart = process.env.DEPLO_BENCHMARK_TIMING === '1' && req.headers.get('x-deplo-benchmark') === '1'
+    ? performance.now() : null;
   const { id } = await ctx.params;
 
   const webhook = await getWebhookById(id);
@@ -61,7 +65,10 @@ export async function POST(req: NextRequest, ctx: RouteContext<'/api/webhook/[id
 
   try {
     const outcome = await processDelivery(webhook, githubEvent, payload, { id: null, name: 'GitHub' });
-    return await settle(outcome.status, outcome.reason, outcome.httpStatus, outcome.runId);
+    const enqueueMs = benchmarkStart !== null && outcome.runId ? performance.now() - benchmarkStart : null;
+    const response = await settle(outcome.status, outcome.reason, outcome.httpStatus, outcome.runId);
+    if (enqueueMs !== null) response.headers.set('Server-Timing', `deplo_webhook_enqueue;dur=${enqueueMs.toFixed(3)}`);
+    return response;
 
   } catch (error) {
     // The error itself goes to the server log, not the page: it can carry query or

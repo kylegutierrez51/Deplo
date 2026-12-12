@@ -16,6 +16,9 @@
     "test:e2e": "playwright test",
     "runner": "tsx watch runner/index.ts",
     "runner:start": "tsx runner/index.ts",
+    "bench:validation": "tsx scripts/benchmarks/validation.ts",
+    "bench:redaction": "tsx scripts/benchmarks/redaction.ts",
+    "bench:webhook": "tsx scripts/benchmarks/webhook.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

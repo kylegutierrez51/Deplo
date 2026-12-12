@@ -1,0 +1,12 @@
+{
+  "url": "http://localhost:3000/api/webhook/REPLACE_WITH_WEBHOOK_ID",
+  "secret": "REPLACE_WITH_WEBHOOK_SIGNING_SECRET",
+  "event": "push",
+  "serverDescription": "REPLACE_WITH_SERVER_HARDWARE_NODE_VERSION_BUILD_MODE_DB_REDIS_LOCATION_AND_RUNNER_STATE",
+  "payload": {
+    "ref": "refs/heads/main",
+    "after": "REPLACE_WITH_REAL_40_CHARACTER_LOWERCASE_COMMIT_SHA",
+    "deleted": false,
+    "head_commit": { "message": "Deplo webhook benchmark" }
+  }
+}
