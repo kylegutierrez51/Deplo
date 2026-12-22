@@ -47,6 +47,13 @@ const setup = (over: Partial<Props> = {}) =>
   );
 
 describe('the status reason', () => {
+  it('links to the original run from the delivery details', () => {
+    setup({ status: 'processed', statusReason: 'Started CI #4.', runId: 'run-1' });
+
+    expect(screen.getByRole('link', { name: 'CI #4' })).toHaveAttribute('href', '/runs/run-1');
+    expect(screen.getByTestId('status-reason')).toHaveTextContent('Started CI #4.');
+  });
+
   // Validation errors arrive as one line per problem; the modal is where they are read in full.
   it('shows the whole reason, line breaks included', () => {
     const reason = 'Cannot run pipeline:\n• Stage "build" has no command.';
@@ -121,18 +128,21 @@ describe('replaying', () => {
     };
 
     it('replays, toasts the result with a run link, and opens the new event', async () => {
-      replay.mockResolvedValue({ status: 'success', message: 'Started CI #5.', webhookEventId: 'evt-new', runId: 'run-1' } as never);
+      replay.mockResolvedValue({ status: 'success', message: 'Replayed: Started CI #5.', webhookEventId: 'evt-new', runId: 'run-1' } as never);
       setup();
 
       await confirm();
 
       expect(replay).toHaveBeenCalledWith('evt-1');
       expect(mockShowToast).toHaveBeenCalledWith({
-        text: 'Started CI #5.',
+        text: expect.anything(),
         icon: 'checkmark-circle-outline',
-        link: '/runs/run-1',
+        link: undefined,
         options: { sticky: true },
       });
+      const toast = render(mockShowToast.mock.calls[0][0].text);
+      expect(toast.container).toHaveTextContent('Replayed: Started CI #5.');
+      expect(screen.getByRole('link', { name: 'CI #5' })).toHaveAttribute('href', '/runs/run-1');
       expect(mockPush).toHaveBeenCalledWith('/webhooks/events?id=evt-new');
     });
 

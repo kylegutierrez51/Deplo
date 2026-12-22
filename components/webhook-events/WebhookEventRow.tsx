@@ -8,6 +8,7 @@ import { capitalize } from '@/lib/utils/string';
 import { shortSha, commitSummary, getBranch } from '@/lib/utils/git';
 import RepoLink from '@/components/ui/RepoLink';
 import { formatDate } from '@/lib/utils/date';
+import renderWebhookReason from './renderWebhookReason';
 import styles from './webhook-event-row.module.css';
 
 export default function WebhookEventRow({ event }: { event: WebhookEvent }) {
@@ -23,7 +24,11 @@ export default function WebhookEventRow({ event }: { event: WebhookEvent }) {
           <button type="button" className={styles['status-button']} aria-label="View delivery details" onClick={e => { e.stopPropagation(); open(); }}>
             <Pill variant={status} label={capitalize(status)} />
           </button>
-          {statusReason && <span className={styles.reason} title={statusReason}>{statusReason}</span>}
+          {statusReason && (
+            <span className={styles.reason} title={statusReason}>
+              {renderWebhookReason(statusReason, event.runId)}
+            </span>
+          )}
         </div>
       </td>
       <td data-label="Event">

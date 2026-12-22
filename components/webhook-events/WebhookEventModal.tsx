@@ -14,6 +14,7 @@ import { withParams } from '@/lib/utils/url';
 import ConfirmationModal from '@/components/ui/modals/ConfirmationModal';
 import { useToast } from '@/components/ui/toast/ToastContext';
 import { replayWebhookEvent } from '@/lib/actions/webhook-events';
+import renderWebhookReason from './renderWebhookReason';
 
 interface WebhookEventModalProps {
   id: string;
@@ -22,6 +23,7 @@ interface WebhookEventModalProps {
   mode?: 'view' | 'create' | 'edit';
   status?: PillVariant;
   statusReason?: string | null;
+  runId?: string | null;
   eventType?: PillVariant;
   branch?: string | null;
   commitSha?: string | null;
@@ -38,6 +40,7 @@ export default function WebhookEventModal({
   mode = 'view',
   status,
   statusReason,
+  runId,
   eventType,
   branch,
   commitSha,
@@ -68,12 +71,13 @@ export default function WebhookEventModal({
         return;
       }
 
+      const text = renderWebhookReason(result.message, result.runId);
       showToast({
-        text: result.message,
+        text,
         icon: result.status === 'error'
           ? 'close-circle-outline'
           : result.eventStatus === 'ignored' ? 'information-circle-outline' : 'checkmark-circle-outline',
-        link: result.runId ? `/runs/${result.runId}` : undefined,
+        link: result.runId && typeof text === 'string' ? `/runs/${result.runId}` : undefined,
         options: { sticky: true },
       });
       setConfirming(false);
@@ -116,7 +120,9 @@ export default function WebhookEventModal({
 
           <div className={styles.item}>
             <label>Reason</label>
-            <span className={styles.dataNote} data-testid="status-reason">{statusReason ?? '—'}</span>
+            <span className={styles.dataNote} data-testid="status-reason">
+              {renderWebhookReason(statusReason ?? '—', runId)}
+            </span>
           </div>
 
           <div className={styles.detailsGrid}>

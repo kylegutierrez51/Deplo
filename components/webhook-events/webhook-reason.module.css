@@ -1,0 +1,2 @@
+.run-link { color: var(--blue-clr); overflow-wrap: anywhere; }
+.run-link:hover, .run-link:focus-visible { text-decoration: underline; }

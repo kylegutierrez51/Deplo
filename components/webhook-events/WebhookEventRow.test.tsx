@@ -185,6 +185,23 @@ describe('opening the event', () => {
 describe('the status reason', () => {
   const status = () => cell(0);
 
+  it('links the recorded run name and number without opening the delivery', async () => {
+    setup({ statusReason: 'Started echo benchmark #14.', runId: 'run-14' });
+
+    const link = screen.getByRole('link', { name: 'echo benchmark #14' });
+    expect(link).toHaveAttribute('href', '/runs/run-14');
+    expect(status()).toHaveTextContent('Started echo benchmark #14.');
+    await userEvent.click(link);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('keeps the start message as text when there is no run ID', () => {
+    setup({ runId: null });
+
+    expect(status()).toHaveTextContent('Started CI #4.');
+    expect(screen.queryByRole('link', { name: 'CI #4' })).not.toBeInTheDocument();
+  });
+
   it('shows under the status pill', () => {
     setup({ status: 'ignored', statusReason: 'Branch "dev" does not match the branch filters (main).' });
 
