@@ -15,7 +15,7 @@
 @container (max-width: 1200px) {
   .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg); padding: var(--space-lg); }
   .row td { padding: 0; min-width: 0; }
-  .status-cell, .commit-cell, .received-cell { grid-column: 1 / -1; }
+  .received-cell { grid-column: 1 / -1; }
   .row td[data-label]::before { content: attr(data-label); display: block; color: var(--table-span-clr); font-size: 12px; font-family: var(--font-open-sans), sans-serif; margin-bottom: 7px; }
   .reason { display: block; overflow: visible; }
   .received-cell time { white-space: normal; }

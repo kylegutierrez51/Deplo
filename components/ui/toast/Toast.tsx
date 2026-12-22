@@ -5,7 +5,7 @@ import { type ToastIcon } from '@/lib/types';
 import Link from 'next/link';
 
 interface ToastProps {
-  text: string;
+  text: React.ReactNode;
   icon: ToastIcon;
   link?: string;
   exiting: boolean;

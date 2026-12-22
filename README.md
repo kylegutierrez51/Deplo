@@ -200,7 +200,6 @@ e2e/         Playwright tests
 
 - **Pipeline Graph gets lost if you refresh the page without saving.** For now, it's recommended to just consistently save a pipeline graph.
 - **Nodes can't be copied and pasted** in the pipeline editor.
-- **Search boxes don't filter anything.** The search input on each list page accepts text but isn't connected to the query.
 - **Stage commands run directly on the runner's machine**, with the runner's permissions. There is no container isolation.
 - **Only one runner process is supported.** Crash recovery assumes it's the only runner, so you can't scale out by starting more.
 - **The seeded demo pipeline only runs on Windows.** Its commands use `cmd` syntax (`cd /d "%PROJECT_DIR%"`).

@@ -323,6 +323,7 @@ Pipelines — status dot + name + status/last-run meta
 .dashboard {
   container-type: inline-size;
   padding-inline: clamp(24px, 4vw, 80px);
+  padding-top: var(--space-md);
 }
 
 .dashboard h1 {

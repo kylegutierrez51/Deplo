@@ -6,7 +6,7 @@ import { type ToastIcon } from '@/lib/types';
 
 interface ToastItem {
   id: number;
-  text: string;
+  text: React.ReactNode;
   link?: string;
   icon: ToastIcon;
   exiting: boolean;
@@ -16,7 +16,7 @@ interface ToastItem {
 type ShowToastOptions = { sticky?: boolean; totalDuration?: number } | undefined;
 
 interface ShowToastProps {
-  text: string;
+  text: React.ReactNode;
   icon: ToastIcon;
   link?: string;
   options?: ShowToastOptions;

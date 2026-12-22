@@ -8,6 +8,7 @@ import { capitalize } from '@/lib/utils/string';
 import { shortSha, commitSummary, getBranch } from '@/lib/utils/git';
 import RepoLink from '@/components/ui/RepoLink';
 import { formatDate } from '@/lib/utils/date';
+import renderWebhookReason from './renderWebhookReason';
 import styles from './webhook-event-row.module.css';
 
 export default function WebhookEventRow({ event }: { event: WebhookEvent }) {
@@ -18,12 +19,16 @@ export default function WebhookEventRow({ event }: { event: WebhookEvent }) {
 
   return (
     <tr className={styles.row} onClick={open}>
-      <td className={styles['status-cell']}>
+      <td>
         <div className={styles.status}>
           <button type="button" className={styles['status-button']} aria-label="View delivery details" onClick={e => { e.stopPropagation(); open(); }}>
             <Pill variant={status} label={capitalize(status)} />
           </button>
-          {statusReason && <span className={styles.reason} title={statusReason}>{statusReason}</span>}
+          {statusReason && (
+            <span className={styles.reason} title={statusReason}>
+              {renderWebhookReason(statusReason, event.runId)}
+            </span>
+          )}
         </div>
       </td>
       <td data-label="Event">
@@ -39,7 +44,7 @@ export default function WebhookEventRow({ event }: { event: WebhookEvent }) {
       </td>
       <td data-label="Repository">{pipeline?.repoUrl ? <RepoLink repoUrl={pipeline.repoUrl} short /> : '—'}</td>
       <td className={styles.branch} data-label="Branch">{branch ? getBranch(branch) : '—'}</td>
-      <td className={styles['commit-cell']} data-label="Commit">
+      <td data-label="Commit">
         {commitSha ? <span className={styles.sha} title={commitSha}>{shortSha(commitSha)}</span> : '—'}
         {commitSha && commitMessage && <span className={styles['commit-message']} title={commitMessage}>{commitSummary(commitMessage)}</span>}
       </td>
