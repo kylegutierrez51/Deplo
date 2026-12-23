@@ -35,7 +35,7 @@ export function isLocalOrigin(origin: string): boolean {
 /* A null origin is SSR: assume local until the client has hydrated. */
 export function connectHint(origin: string | null): string {
   if (origin === null || isLocalOrigin(origin)) {
-    return "GitHub can't reach Deplo on localhost. Edit this webhook to add a smee.io relay URL.";
+    return "GitHub can't reach Deplo on localhost. You must edit this webhook and add a smee.io relay URL to use as a payload URL when configuring a GitHub Webhook.";
   }
   return "Paste the Deplo endpoint into GitHub as the payload URL, or add a smee.io relay URL if GitHub can't reach this host.";
 }
