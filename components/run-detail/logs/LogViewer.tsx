@@ -1,5 +1,6 @@
 import styles from './log-viewer.module.css'
 import LogLine from './LogLine';
+import { formatAnsi } from './ansi';
 import type { JobLog, LogStatus } from '@/lib/data/run-detail';
 
 
@@ -37,12 +38,8 @@ export default function LogViewer({ log }: { log: JobLog }) {
       </div>
 
       <div className={styles['log-body']}>
-        {lines.map((line, index) => (
-          <LogLine
-            key={index}
-            lineNumber={line.lineNumber}
-            content={line.content}
-          />
+        {formatAnsi(lines).map(({ lineNumber, segments }) => (
+          <LogLine key={lineNumber} lineNumber={lineNumber} segments={segments} />
         ))}
       </div>
 

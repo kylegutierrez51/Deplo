@@ -98,3 +98,43 @@ describe('the footer', () => {
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 });
+
+describe('runner formatting', () => {
+  function output(...lines: string[]): JobLog {
+    return {
+      ...log('running'),
+      lines: lines.map((content, i) => ({ lineNumber: i + 1, content })),
+    };
+  }
+
+  it('renders Vitest colors and resets without exposing escape codes', () => {
+    const { container } = render(<LogViewer log={output(
+      '\x1b[1m\x1b[46m RUN \x1b[49m\x1b[22m \x1b[36mv3.2.4\x1b[39m',
+      ' \x1b[32m\u2713\x1b[39m money.test.ts \x1b[2m(4 tests)\x1b[22m',
+    )} />);
+
+    expect(container.textContent).not.toContain('\x1b');
+    expect(screen.getByText('RUN')).toHaveStyle({ backgroundColor: '#39c5cf', fontWeight: '700' });
+    expect(screen.getByText('v3.2.4')).toHaveStyle({ color: '#39c5cf' });
+    expect(screen.getByText('\u2713')).toHaveStyle({ color: '#3fb950' });
+    expect(screen.getByText('money.test.ts').style.color).toBe('');
+    expect(screen.getByText('(4 tests)')).toHaveStyle({ opacity: '0.7' });
+  });
+
+  it('carries styles across rows but starts fresh for each snapshot', () => {
+    const { rerender } = render(<LogViewer log={output('\x1b[1;31merror', '', 'details\x1b[0m done')} />);
+    expect(screen.getByText('details')).toHaveStyle({ color: '#ff7b72', fontWeight: '700' });
+    expect(screen.getByText('done').style.cssText).toBe('');
+    rerender(<LogViewer log={output('plain')} />);
+    expect(screen.getByText('plain').style.cssText).toBe('');
+  });
+
+  it('keeps literal text and discards cursor controls, link targets and pending codes', () => {
+    const { container } = render(<LogViewer log={output(
+      '\x1b[?25l\x1b]8;;https://example.org\x07<img>\x1b]8;;\x07\x1b[3',
+    )} />);
+    expect(screen.getByText('<img>')).toBeInTheDocument();
+    expect(container.querySelector('img, a')).toBeNull();
+    expect(container.textContent).not.toMatch(/example.org|\[3|\?25/);
+  });
+});
