@@ -3,8 +3,7 @@
   font-family: var(--font-jetbrains-mono);
   align-items: baseline;
   gap: 0;
-  padding: 2px 0;
-  line-height: 1.6;
+  line-height: 1.4;
 }
 
 .log-line:hover {
@@ -24,7 +23,13 @@
 
 .log-content {
   font-family: inherit;
+  font-weight: 400;
   font-size: var(--font-size-sm);
   color: #c9d1d9;
   white-space: pre;
+}
+
+.log-content > span {
+  font: inherit;
+  color: inherit;
 }
